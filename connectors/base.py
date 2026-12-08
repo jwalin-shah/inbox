@@ -22,7 +22,7 @@ import uuid
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from enum import Enum
+from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
@@ -38,14 +38,14 @@ for d in [PROFILES_DIR, RAW_DIR, NORMALIZED_DIR, STATE_DB.parent]:
     d.mkdir(parents=True, exist_ok=True)
 
 
-class AuthStatus(str, Enum):
+class AuthStatus(StrEnum):
     NEEDS_LOGIN = "needs_login"
     READY = "ready"
     EXPIRED = "expired"
     NEEDS_HUMAN = "needs_human_confirmation"
 
 
-class JobStatus(str, Enum):
+class JobStatus(StrEnum):
     PENDING = "pending"
     RUNNING = "running"
     COMPLETE = "complete"

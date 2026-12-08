@@ -22,7 +22,6 @@ import pytest
 
 from message_index_store import IndexedItem, MessageIndexStore
 
-
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
@@ -255,9 +254,11 @@ class TestInvariantP0UniqueMessageId:
         store.upsert_item(_item(external_id="direct-test"))
 
         # Direct SQL insertion bypassing the store — must raise IntegrityError
-        with pytest.raises(sqlite3.IntegrityError, match="UNIQUE constraint"):
-            with sqlite3.connect(str(db_path)) as conn:
-                conn.execute(
+        with (
+            pytest.raises(sqlite3.IntegrityError, match="UNIQUE constraint"),
+            sqlite3.connect(str(db_path)) as conn,
+        ):
+            conn.execute(
                     """
                     INSERT INTO items (source, account, external_id, thread_id, kind,
                         created_at, updated_at, ingested_at, sender, recipients_json,

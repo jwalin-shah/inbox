@@ -14,9 +14,6 @@ enforce this. The audit store records every attempt (both allowed and blocked).
 
 from __future__ import annotations
 
-from pathlib import Path
-from unittest.mock import patch
-
 import httpx
 import pytest
 
@@ -24,11 +21,9 @@ import egress_audit
 from egress_audit import (
     ALLOWLIST_ENV,
     LOCAL_ONLY_ENV,
-    EgressAuditRecord,
     EgressAuditStore,
     _normalize_host,
     _reset_allowed_hosts_cache,
-    allowed_hosts,
     host_allowed,
 )
 

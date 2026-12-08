@@ -6,7 +6,6 @@ import json
 import os
 import subprocess
 from pathlib import Path
-from collections import defaultdict
 
 OUTPUT_FILE = Path.home() / "contacts.csv"
 
@@ -19,7 +18,7 @@ def get_gmail_contacts(token):
     )
     try:
         return json.loads(result.stdout) or []
-    except:
+    except Exception:
         return []
 
 def get_addressbook_contacts():
@@ -31,7 +30,7 @@ def get_addressbook_contacts():
     )
     try:
         return json.loads(result.stdout) or []
-    except:
+    except Exception:
         return []
 
 def merge_contacts(gmail_contacts, addressbook_contacts):
@@ -80,7 +79,7 @@ def write_csv(contacts):
         ])
         writer.writeheader()
 
-        for key, contact in sorted(contacts.items()):
+        for _key, contact in sorted(contacts.items()):
             if contact["email"] or contact["phone"]:
                 writer.writerow({
                     "name": contact["name"],
@@ -109,8 +108,8 @@ def main():
     write_csv(merged)
 
     print(f"✓ Exported {len(merged)} unique contacts to {OUTPUT_FILE}")
-    print(f"\nColumns: name, email, phone, source, last_contact, notes")
-    print(f"You can edit the 'notes' column to add relationship metadata")
+    print("\nColumns: name, email, phone, source, last_contact, notes")
+    print("You can edit the 'notes' column to add relationship metadata")
 
 if __name__ == "__main__":
     main()

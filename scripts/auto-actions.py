@@ -16,11 +16,10 @@ Usage:
 
 import json
 import os
+import subprocess
 import sys
 from datetime import datetime
 from pathlib import Path
-import subprocess
-import re
 
 # Config defaults
 CONFIG = {
@@ -68,8 +67,8 @@ def curl(method, endpoint, data=None):
 
     try:
         return json.loads(result.stdout)
-    except json.JSONDecodeError:
-        raise Exception(f"Invalid JSON response: {result.stdout[:200]}")
+    except json.JSONDecodeError as err:
+        raise Exception(f"Invalid JSON response: {result.stdout[:200]}") from err
 
 def get_conversations():
     """Fetch unread Gmail conversations"""

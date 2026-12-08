@@ -7,10 +7,8 @@ from datetime import datetime
 from unittest.mock import MagicMock, patch
 
 import pytest
-from fastapi.testclient import TestClient
-
-
 from approval_helpers import wrap_approval_lease as _wrap_approval_lease
+from fastapi.testclient import TestClient
 
 
 @pytest.fixture()

@@ -21,7 +21,6 @@ import pytest
 
 from connectors.base import AuthStatus, BaseConnector, JobStatus, SyncResult
 
-
 # ---------------------------------------------------------------------------
 # Minimal concrete connector for testing the auth check lifecycle
 # ---------------------------------------------------------------------------
