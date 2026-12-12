@@ -6,6 +6,7 @@ import ast
 import asyncio
 import json
 import shutil
+import subprocess
 from pathlib import Path
 
 import httpx
@@ -372,6 +373,13 @@ def test_submit_work_integration_against_local_bridge(tmp_path, monkeypatch):
     """Real `bridge ingest` handshake; stores intake path/id only."""
     bridge_bin = Path(BRIDGE_BIN).resolve()
     assert bridge_bin.name == "bridge"
+    # Ubuntu runners can provide the unrelated iproute2 network utility.
+    # Only skip that known collision. Unexpected CLI failures must still fail.
+    version = subprocess.run(
+        [str(bridge_bin), "-V"], capture_output=True, text=True, timeout=5, check=False
+    )
+    if "iproute2" in (version.stdout + version.stderr).lower():
+        pytest.skip("Found the iproute2 network utility, not the Bridge ingest CLI")
     repo = tmp_path / "bridge-repo"
     repo.mkdir()
     client = BridgeWorkClient(bridge_bin=bridge_bin, repo=repo)
