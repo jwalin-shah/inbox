@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import os
-import re
 import sqlite3
 import threading
 from dataclasses import dataclass
@@ -25,7 +24,8 @@ DEFAULT_ALLOWED_HOSTS = frozenset(
     }
 )
 
-_LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1", "0.0.0.0"})
+# Host comparison only, no socket binding.
+_LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1", "0.0.0.0"})  # nosec B104
 _ALLOWED_CACHE_LOCK = threading.RLock()
 _ALLOWED_CACHE: set[str] | None = None
 

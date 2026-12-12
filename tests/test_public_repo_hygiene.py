@@ -9,6 +9,10 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
+import pytest
+
+pytestmark = pytest.mark.safe
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 # Runtime data files that must never be tracked in git. Each holds real

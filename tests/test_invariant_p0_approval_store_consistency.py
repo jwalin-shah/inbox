@@ -15,10 +15,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
-
 from approval_store import ApprovalStore
-
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -63,18 +60,12 @@ class TestInvariantP0ApprovalStoreConsistency:
         store = ApprovalStore(tmp_path / "approvals.sqlite3")
         row = _make_request(store)
 
-        updated = store.decide_request(
-            row["request_id"], approved=True, lease_id="lease_xyz"
-        )
+        updated = store.decide_request(row["request_id"], approved=True, lease_id="lease_xyz")
 
         assert updated is not None
         assert updated["state"] == "approved"
-        assert updated["lease_id"] == "lease_xyz", (
-            "Approved request must have a non-empty lease_id"
-        )
-        assert updated["lease_id"] != "", (
-            "Approved request lease_id must not be empty"
-        )
+        assert updated["lease_id"] == "lease_xyz", "Approved request must have a non-empty lease_id"
+        assert updated["lease_id"] != "", "Approved request lease_id must not be empty"
 
     def test_approved_request_lease_is_non_empty(self, tmp_path: Path) -> None:
         """Approving without a lease ID should still set a lease (caller's responsibility).
@@ -87,9 +78,7 @@ class TestInvariantP0ApprovalStoreConsistency:
         store = ApprovalStore(tmp_path / "approvals.sqlite3")
         row = _make_request(store)
 
-        updated = store.decide_request(
-            row["request_id"], approved=True, lease_id=""
-        )
+        updated = store.decide_request(row["request_id"], approved=True, lease_id="")
 
         # The store does not enforce lease non-emptiness — this is a design gap.
         # The invariant enforcement is on the caller. We document the gap here.
@@ -110,15 +99,11 @@ class TestInvariantP0ApprovalStoreConsistency:
         store = ApprovalStore(tmp_path / "approvals.sqlite3")
         row = _make_request(store)
 
-        updated = store.decide_request(
-            row["request_id"], approved=False, denial_reason="not now"
-        )
+        updated = store.decide_request(row["request_id"], approved=False, denial_reason="not now")
 
         assert updated is not None
         assert updated["state"] == "denied"
-        assert updated["lease_id"] == "", (
-            "Denied request must have empty lease_id"
-        )
+        assert updated["lease_id"] == "", "Denied request must have empty lease_id"
 
     def test_denied_request_ignores_lease_id(self, tmp_path: Path) -> None:
         """Even if a lease_id is passed, a denied request's lease_id should be cleared.
@@ -158,12 +143,8 @@ class TestInvariantP0ApprovalStoreConsistency:
         row = _make_request(store)
 
         assert row["state"] == "pending"
-        assert row["lease_id"] == "", (
-            "Pending request must have empty lease_id"
-        )
-        assert row["decided_at"] is None, (
-            "Pending request must have no decided_at timestamp"
-        )
+        assert row["lease_id"] == "", "Pending request must have empty lease_id"
+        assert row["decided_at"] is None, "Pending request must have no decided_at timestamp"
 
     def test_pending_request_has_no_decision_fields(self, tmp_path: Path) -> None:
         """A pending request should have no decision metadata."""
@@ -186,13 +167,9 @@ class TestInvariantP0ApprovalStoreConsistency:
         row = _make_request(store)
 
         store.decide_request(row["request_id"], approved=True, lease_id="lease-1")
-        second = store.decide_request(
-            row["request_id"], approved=False, denial_reason="too late"
-        )
+        second = store.decide_request(row["request_id"], approved=False, denial_reason="too late")
 
-        assert second is None, (
-            "Deciding an already-approved request must return None"
-        )
+        assert second is None, "Deciding an already-approved request must return None"
         # Verify the original decision is preserved
         current = store.get_request(row["request_id"])
         assert current["state"] == "approved"
@@ -204,13 +181,9 @@ class TestInvariantP0ApprovalStoreConsistency:
         row = _make_request(store)
 
         store.decide_request(row["request_id"], approved=False, denial_reason="no")
-        second = store.decide_request(
-            row["request_id"], approved=True, lease_id="lease-2"
-        )
+        second = store.decide_request(row["request_id"], approved=True, lease_id="lease-2")
 
-        assert second is None, (
-            "Deciding an already-denied request must return None"
-        )
+        assert second is None, "Deciding an already-denied request must return None"
         current = store.get_request(row["request_id"])
         assert current["state"] == "denied"
 
@@ -305,10 +278,7 @@ class TestInvariantP0ApprovalStoreConsistency:
             "approval_requested",
             "approval_decided",
             "guarded_write_executed",
-        ], (
-            f"Audit log must show the full lifecycle trace. "
-            f"Got: {event_types_rev}"
-        )
+        ], f"Audit log must show the full lifecycle trace. Got: {event_types_rev}"
 
     # ── State machine edge cases ─────────────────────────────────────────
 
@@ -351,9 +321,5 @@ class TestInvariantP0ApprovalStoreConsistency:
         assert r1["request_id"] not in pending_ids, (
             "Approved request must not appear in default (pending) list"
         )
-        assert r2["request_id"] in pending_ids, (
-            "Pending request must appear in default list"
-        )
-        assert len(all_requests) == 2, (
-            "list_requests(state=None) must return all requests"
-        )
+        assert r2["request_id"] in pending_ids, "Pending request must appear in default list"
+        assert len(all_requests) == 2, "list_requests(state=None) must return all requests"

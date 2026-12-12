@@ -22,7 +22,7 @@ import uuid
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from enum import Enum
+from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
@@ -38,14 +38,14 @@ for d in [PROFILES_DIR, RAW_DIR, NORMALIZED_DIR, STATE_DB.parent]:
     d.mkdir(parents=True, exist_ok=True)
 
 
-class AuthStatus(str, Enum):
+class AuthStatus(StrEnum):
     NEEDS_LOGIN = "needs_login"
     READY = "ready"
     EXPIRED = "expired"
     NEEDS_HUMAN = "needs_human_confirmation"
 
 
-class JobStatus(str, Enum):
+class JobStatus(StrEnum):
     PENDING = "pending"
     RUNNING = "running"
     COMPLETE = "complete"
@@ -68,8 +68,8 @@ class SyncResult:
 class BaseConnector(ABC):
     """Abstract connector — each service implements these methods."""
 
-    service: str = ""          # "chatgpt", "claude", "gmail"
-    account_id: str = ""       # email or account identifier
+    service: str = ""  # "chatgpt", "claude", "gmail"
+    account_id: str = ""  # email or account identifier
 
     def __init__(self, config: dict[str, Any] | None = None):
         self.config = config or {}
@@ -105,7 +105,12 @@ class BaseConnector(ABC):
     def _set_cursor(self, cursor: str) -> None:
         self._db.execute(
             "UPDATE connectors SET sync_cursor=?, last_sync_at=?, updated_at=? WHERE connector_id=?",
-            (cursor, datetime.now(UTC).isoformat(), datetime.now(UTC).isoformat(), self.connector_id),
+            (
+                cursor,
+                datetime.now(UTC).isoformat(),
+                datetime.now(UTC).isoformat(),
+                self.connector_id,
+            ),
         )
         self._db.commit()
 
@@ -132,12 +137,20 @@ class BaseConnector(ABC):
         job_id = str(uuid.uuid4())[:8]
         self._db.execute(
             "INSERT INTO sync_jobs (job_id, connector_id, job_type, status, started_at) VALUES (?,?,?,?,?)",
-            (job_id, self.connector_id, job_type, JobStatus.RUNNING.value, datetime.now(UTC).isoformat()),
+            (
+                job_id,
+                self.connector_id,
+                job_type,
+                JobStatus.RUNNING.value,
+                datetime.now(UTC).isoformat(),
+            ),
         )
         self._db.commit()
         return job_id
 
-    def _complete_job(self, job_id: str, status: JobStatus, items: int = 0, error: str | None = None) -> None:
+    def _complete_job(
+        self, job_id: str, status: JobStatus, items: int = 0, error: str | None = None
+    ) -> None:
         self._db.execute(
             "UPDATE sync_jobs SET status=?, completed_at=?, items_synced=?, error=? WHERE job_id=?",
             (status.value, datetime.now(UTC).isoformat(), items, error, job_id),

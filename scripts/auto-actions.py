@@ -16,21 +16,31 @@ Usage:
 
 import json
 import os
+import subprocess
 import sys
 from datetime import datetime
 from pathlib import Path
-import subprocess
-import re
 
 # Config defaults
 CONFIG = {
     "archive": {"enabled": True, "min_score": 1, "max_score": 2},
-    "logging": {"enabled": True, "rejection_keywords": ["reject", "unfortunately", "not moving forward", "decided not", "passing"]},
+    "logging": {
+        "enabled": True,
+        "rejection_keywords": [
+            "reject",
+            "unfortunately",
+            "not moving forward",
+            "decided not",
+            "passing",
+        ],
+    },
 }
+
 
 def load_config():
     """Load auto-actions config (future: from ~/.inbox/auto-actions.yml)"""
     return CONFIG
+
 
 def log_action(action_type, details):
     """Log every action to ~/.inbox/ledger"""
@@ -42,6 +52,7 @@ def log_action(action_type, details):
 
     with open(ledger_path, "a") as f:
         f.write(log_line)
+
 
 def curl(method, endpoint, data=None):
     """Make HTTP request to inbox server"""
@@ -69,7 +80,8 @@ def curl(method, endpoint, data=None):
     try:
         return json.loads(result.stdout)
     except json.JSONDecodeError:
-        raise Exception(f"Invalid JSON response: {result.stdout[:200]}")
+        raise Exception(f"Invalid JSON response: {result.stdout[:200]}") from None
+
 
 def get_conversations():
     """Fetch unread Gmail conversations"""
@@ -79,6 +91,7 @@ def get_conversations():
     except Exception as e:
         print(f"ERROR: Failed to fetch conversations: {e}")
         sys.exit(1)
+
 
 def score_conversation(conv):
     """Score conversation 1-5 based on sender patterns"""
@@ -105,17 +118,36 @@ def score_conversation(conv):
     snippet = conv.get("snippet", "").lower()
     text = f"{name} {snippet}"
 
-    job_keywords = ["interview", "screen", "offer", "rejection", "reject", "unfortunate", "role", "position", "hiring"]
+    job_keywords = [
+        "interview",
+        "screen",
+        "offer",
+        "rejection",
+        "reject",
+        "unfortunate",
+        "role",
+        "position",
+        "hiring",
+    ]
     if any(kw in text for kw in job_keywords):
         return 4
 
     # Newsletter/notification domains = low signal
-    low_signal_domains = ["newsletter", "noreply", "notifications", "github", "gmail", "notification", "no-reply"]
+    low_signal_domains = [
+        "newsletter",
+        "noreply",
+        "notifications",
+        "github",
+        "gmail",
+        "notification",
+        "no-reply",
+    ]
     if any(domain in sender for domain in low_signal_domains):
         return 1
 
     # Default to medium
     return 3
+
 
 def is_rejection(conv):
     """Check if conversation is a job rejection"""
@@ -126,6 +158,7 @@ def is_rejection(conv):
     text = f"{name} {snippet}"
 
     return any(kw in text for kw in rejection_keywords)
+
 
 def extract_job_info(conv):
     """Extract company and role from conversation"""
@@ -152,6 +185,7 @@ def extract_job_info(conv):
 
     return company[:30], role[:50]
 
+
 def action_archive(conversations, dry_run=False):
     """Auto-archive low-signal threads (score 1-2)"""
     config = load_config()
@@ -159,8 +193,7 @@ def action_archive(conversations, dry_run=False):
         return 0
 
     to_archive = [
-        c for c in conversations
-        if score_conversation(c) <= config["archive"]["max_score"]
+        c for c in conversations if score_conversation(c) <= config["archive"]["max_score"]
     ]
 
     if not to_archive:
@@ -179,17 +212,22 @@ def action_archive(conversations, dry_run=False):
     thread_ids = [c["thread_id"] for c in to_archive]
 
     try:
-        curl("POST", "/gmail/batch-modify", {
-            "msg_ids": thread_ids,
-            "remove_label_ids": ["INBOX"],
-            "add_label_ids": ["Triage/Archived"],
-        })
+        curl(
+            "POST",
+            "/gmail/batch-modify",
+            {
+                "msg_ids": thread_ids,
+                "remove_label_ids": ["INBOX"],
+                "add_label_ids": ["Triage/Archived"],
+            },
+        )
 
         log_action("auto_archive", f"count={len(to_archive)}  reason=low_signal")
         return len(to_archive)
     except Exception as e:
         print(f"ERROR: Archive failed: {e}")
         return 0
+
 
 def action_log_rejections(conversations, dry_run=False):
     """Auto-log job rejections"""
@@ -201,13 +239,15 @@ def action_log_rejections(conversations, dry_run=False):
     for conv in conversations:
         if is_rejection(conv):
             company, role = extract_job_info(conv)
-            rejections.append({
-                "date": datetime.utcnow().strftime("%Y-%m-%d"),
-                "company": company,
-                "role": role,
-                "status": "rejected",
-                "notes": conv["snippet"][:100],
-            })
+            rejections.append(
+                {
+                    "date": datetime.utcnow().strftime("%Y-%m-%d"),
+                    "company": company,
+                    "role": role,
+                    "status": "rejected",
+                    "notes": conv["snippet"][:100],
+                }
+            )
 
     if not rejections:
         return 0
@@ -223,15 +263,21 @@ def action_log_rejections(conversations, dry_run=False):
     if sheet_id:
         try:
             for rejection in rejections:
-                curl("POST", f"/sheets/{sheet_id}/values/Rejections/append", {
-                    "values": [[
-                        rejection["date"],
-                        rejection["company"],
-                        rejection["role"],
-                        rejection["status"],
-                        rejection["notes"],
-                    ]],
-                })
+                curl(
+                    "POST",
+                    f"/sheets/{sheet_id}/values/Rejections/append",
+                    {
+                        "values": [
+                            [
+                                rejection["date"],
+                                rejection["company"],
+                                rejection["role"],
+                                rejection["status"],
+                                rejection["notes"],
+                            ]
+                        ],
+                    },
+                )
 
             log_action("auto_log_rejections", f"count={len(rejections)}")
             return len(rejections)
@@ -244,6 +290,7 @@ def action_log_rejections(conversations, dry_run=False):
         # Just log locally
         log_action("auto_log_rejections", f"count={len(rejections)}  note=sheet_id_not_configured")
         return len(rejections)
+
 
 def show_summary(archived, logged):
     """Show what actions were taken"""
@@ -259,6 +306,7 @@ def show_summary(archived, logged):
         print("No actions needed.")
 
     print()
+
 
 def main():
     import argparse
@@ -292,6 +340,7 @@ def main():
 
     # Show summary
     show_summary(archived, logged)
+
 
 if __name__ == "__main__":
     main()

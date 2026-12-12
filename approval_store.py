@@ -216,7 +216,8 @@ class ApprovalStore:
     def get_request(self, request_id: str) -> dict[str, Any] | None:
         with self._lock, sqlite3.connect(self.db_path, timeout=5.0) as conn:
             row = conn.execute(
-                f"SELECT {', '.join(_REQUEST_COLUMNS)} FROM approval_requests WHERE request_id = ?",
+                # Fixed column tuple, all request values bound.
+                f"SELECT {', '.join(_REQUEST_COLUMNS)} FROM approval_requests WHERE request_id = ?",  # nosec B608
                 (request_id,),
             ).fetchone()
         return _row_to_request(row) if row else None
@@ -225,13 +226,15 @@ class ApprovalStore:
         with self._lock, sqlite3.connect(self.db_path, timeout=5.0) as conn:
             if state:
                 rows = conn.execute(
-                    f"SELECT {', '.join(_REQUEST_COLUMNS)} FROM approval_requests "
+                    # Fixed column tuple, all request values bound.
+                    f"SELECT {', '.join(_REQUEST_COLUMNS)} FROM approval_requests "  # nosec B608
                     "WHERE state = ? ORDER BY created_at DESC LIMIT ?",
                     (state, limit),
                 ).fetchall()
             else:
                 rows = conn.execute(
-                    f"SELECT {', '.join(_REQUEST_COLUMNS)} FROM approval_requests "
+                    # Fixed column tuple, all request values bound.
+                    f"SELECT {', '.join(_REQUEST_COLUMNS)} FROM approval_requests "  # nosec B608
                     "ORDER BY created_at DESC LIMIT ?",
                     (limit,),
                 ).fetchall()

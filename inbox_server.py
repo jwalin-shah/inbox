@@ -5395,7 +5395,8 @@ def _infisical_secret_name_gaps() -> dict[str, Any]:
         "binary": "infisical",
         "binary_path": binary_path or "",
         "installed": binary_path is not None,
-        "secret_names_only": True,
+        # Boolean diagnostic flag.
+        "secret_names_only": True,  # nosec B105
         "expected_secret_names": list(_INFISICAL_SECRET_NAMES),
         "value_policy": "never return or log secret values from this endpoint",
         "status": "check_not_run" if binary_path else "missing_cli",
@@ -5620,7 +5621,8 @@ def _gmail_readiness(req: GmailReadinessRequest) -> dict[str, Any]:
         "data_connect": {
             "products": token_diag.get("data_connect", {}),
             "gmail_native_service": "gmail:v1",
-            "token_diagnostics_redacted": True,
+            # Boolean diagnostic flag.
+            "token_diagnostics_redacted": True,  # nosec B105
             "token_counts": token_diag.get("counts", {}),
             "likely_causes": token_diag.get("likely_causes", []),
         },

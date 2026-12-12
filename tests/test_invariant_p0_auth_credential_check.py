@@ -21,7 +21,6 @@ import pytest
 
 from connectors.base import AuthStatus, BaseConnector, JobStatus, SyncResult
 
-
 # ---------------------------------------------------------------------------
 # Minimal concrete connector for testing the auth check lifecycle
 # ---------------------------------------------------------------------------
@@ -249,9 +248,7 @@ class TestInvariantP0AuthCheck:
         from connectors.claude.connector import ClaudeConnector
 
         for cls in (ChatGPTConnector, ClaudeConnector):
-            assert issubclass(cls, BaseConnector), (
-                f"{cls.__name__} must inherit from BaseConnector"
-            )
+            assert issubclass(cls, BaseConnector), f"{cls.__name__} must inherit from BaseConnector"
             # The run() method should not be overridden (or if it is, it must
             # still call the auth check). We check it's the same method object.
             assert cls.run is BaseConnector.run, (
@@ -277,9 +274,7 @@ class TestInvariantP0AuthCheck:
         import connectors.runner
 
         source = Path(connectors.runner.__file__).read_text()
-        assert "AuthStatus" in source, (
-            "runner.py must reference AuthStatus before data access"
-        )
+        assert "AuthStatus" in source, "runner.py must reference AuthStatus before data access"
         assert "_get_auth_status()" in source, (
             "runner.py must call _get_auth_status() before data access"
         )
