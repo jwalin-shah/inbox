@@ -42,7 +42,10 @@ htmlcov/
 .inbox_egress_audit.sqlite3*
 .inbox_approvals.sqlite3*
 .inbox_event_log.sqlite3*
+.inbox_identity_links.sqlite3*
+.inbox_people.sqlite3*
 .inbox_runtime/
+state/connector_state.db*
 .factory/runtime/
 .factory/outputs/
 .factory/runs/

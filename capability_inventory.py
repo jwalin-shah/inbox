@@ -189,7 +189,8 @@ def _connector_module(connector: ConnectorDefinition) -> dict[str, Any]:
         "implementation": "local_cli",
         "adapter": connector.binary,
         "accounts": [],
-        "storage_refs": [{"label": path, "secret": False} for path in connector.storage_paths],
+        # Boolean storage metadata.
+        "storage_refs": [{"label": path, "secret": False} for path in connector.storage_paths],  # nosec B105
         "capabilities": capabilities,
         "health": {"safe_check": "local_binary_and_storage_only"},
         "audit_namespace": f"connector.{connector.id}",

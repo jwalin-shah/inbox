@@ -827,6 +827,7 @@ def imsg_messages(
             params.append(_apple_timestamp(end_date))
 
         params.append(max(1, min(limit, 1000)))
+        # Static filter fragments, all user input bound below.
         rows = conn.execute(
             f"""
             SELECT
@@ -851,7 +852,7 @@ def imsg_messages(
             WHERE {" AND ".join(clauses)}
             ORDER BY m.date DESC, m.rowid DESC
             LIMIT ?
-            """,
+            """,  # nosec B608
             params,
         ).fetchall()
 
@@ -961,6 +962,7 @@ def imsg_links(
             params.append(_apple_timestamp(end_date))
 
         params.append(scan_limit)
+        # Static filter fragments, all user input bound below.
         rows = conn.execute(
             f"""
             SELECT
@@ -985,7 +987,7 @@ def imsg_links(
             WHERE {" AND ".join(clauses)}
             ORDER BY m.date DESC, m.rowid DESC
             LIMIT ?
-            """,
+            """,  # nosec B608
             params,
         ).fetchall()
 

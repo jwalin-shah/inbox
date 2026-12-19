@@ -6,6 +6,7 @@ import ast
 import asyncio
 import json
 import shutil
+import subprocess
 from pathlib import Path
 
 import httpx
@@ -372,6 +373,13 @@ def test_submit_work_integration_against_local_bridge(tmp_path, monkeypatch):
     """Real `bridge ingest` handshake; stores intake path/id only."""
     bridge_bin = Path(BRIDGE_BIN).resolve()
     assert bridge_bin.name == "bridge"
+    # A binary called bridge may be an OS networking utility. Require
+    # the ingest subcommand before sending even a synthetic work packet.
+    help_result = subprocess.run(
+        [str(bridge_bin), "--help"], capture_output=True, text=True, timeout=5, check=False
+    )
+    if "bridge ingest" not in (help_result.stdout + help_result.stderr).lower():
+        pytest.skip("Installed bridge does not advertise the optional Bridge ingest CLI")
     repo = tmp_path / "bridge-repo"
     repo.mkdir()
     client = BridgeWorkClient(bridge_bin=bridge_bin, repo=repo)

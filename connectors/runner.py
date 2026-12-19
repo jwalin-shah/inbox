@@ -11,17 +11,14 @@ Usage:
 from __future__ import annotations
 
 import asyncio
-import json
 import sqlite3
 import sys
-from datetime import UTC, datetime
-from pathlib import Path
-from typing import Any
 
-from connectors.base import INBOX_DATA, STATE_DB, AuthStatus, JobStatus
+from loguru import logger
+
+from connectors.base import STATE_DB, AuthStatus
 from connectors.chatgpt.connector import ChatGPTConnector
 from connectors.claude.connector import ClaudeConnector
-from loguru import logger
 
 logger.remove()
 logger.add(sys.stderr, level="INFO", format="<green>{time:HH:mm:ss}</green> | {message}")
@@ -81,14 +78,14 @@ async def full_export_claude(account: str) -> None:
 
 
 def print_result(connector_id: str, result) -> None:
-    print(f"\n{'='*60}")
+    print(f"\n{'=' * 60}")
     print(f"  {connector_id}")
     print(f"  Status:   {result.status.value}")
     print(f"  Synced:   {result.items_synced}")
     print(f"  Cursor:   {result.cursor or '—'}")
     print(f"  Error:    {result.error or '—'}")
     print(f"  Raw:      {[str(p) for p in result.raw_files]}")
-    print(f"{'='*60}\n")
+    print(f"{'=' * 60}\n")
 
 
 def list_connectors() -> None:

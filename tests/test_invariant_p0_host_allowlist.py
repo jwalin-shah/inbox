@@ -14,9 +14,6 @@ enforce this. The audit store records every attempt (both allowed and blocked).
 
 from __future__ import annotations
 
-from pathlib import Path
-from unittest.mock import patch
-
 import httpx
 import pytest
 
@@ -24,11 +21,9 @@ import egress_audit
 from egress_audit import (
     ALLOWLIST_ENV,
     LOCAL_ONLY_ENV,
-    EgressAuditRecord,
     EgressAuditStore,
     _normalize_host,
     _reset_allowed_hosts_cache,
-    allowed_hosts,
     host_allowed,
 )
 
@@ -156,9 +151,7 @@ class TestInvariantP0HostAllowlist:
         clean_env.setenv(LOCAL_ONLY_ENV, "1")
         clean_env.setenv(ALLOWLIST_ENV, "api.github.com")
 
-        assert host_allowed("api.github.com") is False, (
-            "Local-only mode must ignore the allowlist"
-        )
+        assert host_allowed("api.github.com") is False, "Local-only mode must ignore the allowlist"
         assert host_allowed("localhost") is True
 
     # ── request() function enforcement ───────────────────────────────────
@@ -224,9 +217,7 @@ class TestInvariantP0HostAllowlist:
             "api.github.com.",
             "api.github.com:8443",
         ]:
-            assert host_allowed(variant) is True, (
-                f"Host variant {variant!r} must be allowed"
-            )
+            assert host_allowed(variant) is True, f"Host variant {variant!r} must be allowed"
 
     def test_ipv6_hosts_are_normalized_correctly(self) -> None:
         """IPv6 loopback addresses are normalized and recognized."""

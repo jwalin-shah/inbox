@@ -18,23 +18,19 @@ from __future__ import annotations
 
 import asyncio
 import json
-import re
 import time
-from datetime import UTC, datetime
-from pathlib import Path
 from typing import Any
-from urllib.parse import urljoin
+
+from loguru import logger
+from playwright.async_api import async_playwright
 
 from connectors.base import (
     PROFILES_DIR,
-    RAW_DIR,
     AuthStatus,
     BaseConnector,
     JobStatus,
     SyncResult,
 )
-from loguru import logger
-from playwright.async_api import async_playwright
 
 # ── ChatGPT internal API endpoints (unsupported — adapter must be replaceable) ──
 
@@ -43,8 +39,8 @@ CONVERSATIONS_API = "https://chatgpt.com/backend-api/conversations"
 CONVERSATION_API = "https://chatgpt.com/backend-api/conversation/{}"
 BATCH_CONVERSATIONS_API = "https://chatgpt.com/backend-api/conversations/batch"
 
-BATCH_SIZE = 10          # ChatGPT batch limit
-RATE_LIMIT_DELAY = 2.0   # seconds between batches
+BATCH_SIZE = 10  # ChatGPT batch limit
+RATE_LIMIT_DELAY = 2.0  # seconds between batches
 
 
 class ChatGPTConnector(BaseConnector):
@@ -166,16 +162,12 @@ class ChatGPTConnector(BaseConnector):
         # Save raw data
         batch_id = f"{job_id}-{int(time.time())}"
         raw_path = self._save_raw(all_raw, batch_id)
-        raw_hash = self._hash_file(raw_path)
-
         # Normalize
         normalized = [self._normalize_conversation(c, "chatgpt", self.account_id) for c in all_raw]
         self._save_normalized(normalized)
 
         # New cursor = max update_time
-        new_cursor = max(
-            (c.get("update_time", "") for c in conversations), default=""
-        )
+        new_cursor = max((c.get("update_time", "") for c in conversations), default="")
 
         return SyncResult(
             items_synced=len(all_raw),
@@ -273,12 +265,14 @@ class ChatGPTConnector(BaseConnector):
                 else:
                     text = str(content)
 
-                messages.append({
-                    "id": msg.get("id", ""),
-                    "role": role,
-                    "content": text,
-                    "timestamp": msg.get("create_time", ""),
-                })
+                messages.append(
+                    {
+                        "id": msg.get("id", ""),
+                        "role": role,
+                        "content": text,
+                        "timestamp": msg.get("create_time", ""),
+                    }
+                )
 
         messages.sort(key=lambda m: m.get("timestamp", ""))
 
@@ -292,14 +286,17 @@ class ChatGPTConnector(BaseConnector):
             "updated_at": conv.get("update_time", ""),
             "message_count": len(messages),
             "messages": messages,
-            "metadata_json": json.dumps({
-                "model": conv.get("model"),
-                "plugin_ids": conv.get("plugin_ids", []),
-            }),
+            "metadata_json": json.dumps(
+                {
+                    "model": conv.get("model"),
+                    "plugin_ids": conv.get("plugin_ids", []),
+                }
+            ),
         }
 
 
 # ── CLI entry point ───────────────────────────────────────────────
+
 
 async def main():
     import sys

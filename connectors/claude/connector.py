@@ -24,25 +24,23 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
-import re
 import time
-import uuid
 import zipfile
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from loguru import logger
+from playwright.async_api import async_playwright
+
 from connectors.base import (
     INBOX_DATA,
     PROFILES_DIR,
-    RAW_DIR,
     AuthStatus,
     BaseConnector,
     JobStatus,
     SyncResult,
 )
-from loguru import logger
-from playwright.async_api import async_playwright
 
 CLAUDE_BASE = "https://claude.ai"
 CLAUDE_API = "https://claude.ai/api"
@@ -152,7 +150,8 @@ class ClaudeConnector(BaseConnector):
         if checkpoint:
             checkpoint_data = json.loads(checkpoint)
             conversations = [
-                c for c in conversations
+                c
+                for c in conversations
                 if c.get("uuid") not in checkpoint_data.get("seen_uuids", set())
             ]
 
@@ -176,7 +175,9 @@ class ClaudeConnector(BaseConnector):
 
         # Update checkpoint = set of all seen UUIDs
         all_uuids = {c.get("uuid", "") for c in conversations}
-        new_checkpoint = json.dumps({"seen_uuids": list(all_uuids), "updated_at": datetime.now(UTC).isoformat()})
+        new_checkpoint = json.dumps(
+            {"seen_uuids": list(all_uuids), "updated_at": datetime.now(UTC).isoformat()}
+        )
 
         return SyncResult(
             items_synced=len(all_raw),
@@ -214,7 +215,13 @@ class ClaudeConnector(BaseConnector):
             # Record in state
             self._db.execute(
                 "INSERT INTO raw_exports (export_id, connector_id, export_type, status, requested_at) VALUES (?,?,?,?,?)",
-                (export_id, self.connector_id, "full_export", "requested", datetime.now(UTC).isoformat()),
+                (
+                    export_id,
+                    self.connector_id,
+                    "full_export",
+                    "requested",
+                    datetime.now(UTC).isoformat(),
+                ),
             )
             self._db.commit()
         return export_id
@@ -288,12 +295,20 @@ class ClaudeConnector(BaseConnector):
             except (json.JSONDecodeError, UnicodeDecodeError):
                 continue
 
-        normalized = [self._normalize_conversation(c, "claude", self.account_id) for c in conversations]
+        normalized = [
+            self._normalize_conversation(c, "claude", self.account_id) for c in conversations
+        ]
         self._save_normalized(normalized)
 
         self._db.execute(
             "UPDATE raw_exports SET item_count=?, status=?, extracted_at=?, ingested_at=? WHERE export_id=?",
-            (len(conversations), "ingested", datetime.now(UTC).isoformat(), datetime.now(UTC).isoformat(), export_id),
+            (
+                len(conversations),
+                "ingested",
+                datetime.now(UTC).isoformat(),
+                datetime.now(UTC).isoformat(),
+                export_id,
+            ),
         )
         self._db.commit()
         return len(conversations)
@@ -332,15 +347,19 @@ class ClaudeConnector(BaseConnector):
         messages = []
         chat_messages = conv.get("chat_messages") or conv.get("messages") or []
         for msg in chat_messages:
-            messages.append({
-                "id": msg.get("uuid", ""),
-                "role": msg.get("sender", "unknown"),
-                "content": "\n".join(
-                    block.get("text", "")
-                    for block in (msg.get("content", []) if isinstance(msg.get("content"), list) else [])
-                ),
-                "timestamp": msg.get("created_at", ""),
-            })
+            messages.append(
+                {
+                    "id": msg.get("uuid", ""),
+                    "role": msg.get("sender", "unknown"),
+                    "content": "\n".join(
+                        block.get("text", "")
+                        for block in (
+                            msg.get("content", []) if isinstance(msg.get("content"), list) else []
+                        )
+                    ),
+                    "timestamp": msg.get("created_at", ""),
+                }
+            )
 
         return {
             "id": f"{source}:{account_id}:{conv.get('uuid', '')}",
@@ -357,6 +376,7 @@ class ClaudeConnector(BaseConnector):
 
 
 # ── CLI ───────────────────────────────────────────────────────────
+
 
 async def main():
     import sys
