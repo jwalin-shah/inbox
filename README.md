@@ -2,6 +2,20 @@
 
 A privacy-first terminal UI that consolidates iMessage, Gmail, Google Calendar, Google Sheets, Apple Notes, Apple Reminders, GitHub notifications, and Google Drive into a single keyboard-driven interface.
 
+## A Friday release in three shortcuts
+
+This fictional walkthrough uses three connected accounts. Each shortcut switches the active view.
+
+| Press | View | Example |
+| --- | --- | --- |
+| Ctrl+3 | Gmail | Mira asks for release notes before the demo |
+| Ctrl+7 | GitHub | Review the patch that adds a conversation shortcut |
+| Ctrl+4 | Calendar | Check the Friday demo time |
+
+The accounts still sync through their own services. Speech transcription and autocomplete can run locally on the Mac with MLX.
+
+Follow the [tab implementation](tui_tabs.py) or compare the [command registry](command_palette.py) with its [filtering and routing tests](tests/test_command_palette.py).
+
 ## Features
 
 **Multi-source unified inbox:**
